@@ -25,6 +25,18 @@ jobs:
         working-directory: zero-visuals-1.21.11
         run: gradle build --no-daemon
 
+      - name: Inspect render classes
+        if: failure()
+        run: |
+          for j in $(find ~/.gradle zero-visuals-1.21.11/.gradle -name '*.jar' -size +20M 2>/dev/null); do
+            for c in net.minecraft.client.render.RenderLayers net.minecraft.client.render.RenderLayer; do
+              if javap -cp "$j" -public "$c" > /tmp/out.txt 2>/dev/null; then
+                echo "=== $c in $j"
+                grep -E "static" /tmp/out.txt | head -120
+              fi
+            done
+          done
+
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
